@@ -1,6 +1,6 @@
 -- Liberty Radar: circular enemy radar for Helldivers 2 (Bingus Shared Loader addon)
 if rawget(_G, 'LibertyRadarProbe') then return end
-local state = { version = '1.1.0', status = 'starting', runs = 0, done = false }
+local state = { version = '1.1.1', status = 'starting', runs = 0, done = false }
 rawset(_G, 'LibertyRadarProbe', state)
 local loader = rawget(_G, 'CowboyBingusModLoader')
 local log
@@ -76,6 +76,45 @@ table.insert(FRIENDLY_HASHES, '75be82ed8592a6b3') -- se faction
 table.insert(FRIENDLY_HASHES, '9d4f7cb4eb34515d') -- se faction
 table.insert(FRIENDLY_HASHES, 'a9982969137f3d77') -- se faction
 table.insert(FRIENDLY_HASHES, 'e44b691dc039a505') -- se faction
+-- 1.1.1: multi-day field pass - every SE vehicle/device the health
+-- table holds, all named via hashlist paths or shalzuth factions.
+-- Eagles (the strike aircraft - 6 more variants; 3 added 1.0.28)
+table.insert(FRIENDLY_HASHES, '23a60681dd4383ec')
+table.insert(FRIENDLY_HASHES, '1b3bcadabc7ef8d6')
+table.insert(FRIENDLY_HASHES, '2ea01cb1676aca29')
+table.insert(FRIENDLY_HASHES, '397792815583da29')
+table.insert(FRIENDLY_HASHES, 'bd0f9d59048e9d1')
+table.insert(FRIENDLY_HASHES, 'dfbb9a0d8fa27d85')
+-- Pelican shuttle_gunship (extraction + dropship)
+table.insert(FRIENDLY_HASHES, '10155010236d34e3')
+table.insert(FRIENDLY_HASHES, '3f8734aec15b82ad')
+table.insert(FRIENDLY_HASHES, '7b0f8449ca9d2da0')
+table.insert(FRIENDLY_HASHES, 'c77ce3971539f54f')
+table.insert(FRIENDLY_HASHES, 'ef3a4136b21592cb')
+-- combat_walker = EXO mechs (mechs have NO faction entry)
+table.insert(FRIENDLY_HASHES, '79e4b3d2da5e45e3')
+-- call-in sentry emplacements (manned_turret family)
+table.insert(FRIENDLY_HASHES, '0e977c49db7604f9')
+table.insert(FRIENDLY_HASHES, '1980d92b619ff5fe')
+table.insert(FRIENDLY_HASHES, '24510e7b16b5f7a5')
+table.insert(FRIENDLY_HASHES, 'a970cba66fbeaa11')
+table.insert(FRIENDLY_HASHES, 'e0e257b37526dbe3')
+table.insert(FRIENDLY_HASHES, 'eb91b90eec279745')
+-- hellbomb, resupply ammo boxes, support weapon, hellpod + launcher
+table.insert(FRIENDLY_HASHES, 'c6a87c428fd3c7a3')
+table.insert(FRIENDLY_HASHES, '49119612eb284a48')
+table.insert(FRIENDLY_HASHES, 'a94913ca014f7579')
+table.insert(FRIENDLY_HASHES, '25aa2fd4643cf4ee')
+table.insert(FRIENDLY_HASHES, '4821cf7aafea1419')
+table.insert(FRIENDLY_HASHES, '6d5e37a8ad1fac2b')
+-- 6 faction-less units sharing one undecodable model: the mech/pod
+-- variant family the user saw marked (mechs are FactionType_None)
+table.insert(FRIENDLY_HASHES, '67ac082ff6d142f3')
+table.insert(FRIENDLY_HASHES, '5052ec6a928ccf1a')
+table.insert(FRIENDLY_HASHES, '31400a6a3003e29c')
+table.insert(FRIENDLY_HASHES, '0dc7a18342b62bec')
+table.insert(FRIENDLY_HASHES, '61353df120f27732')
+table.insert(FRIENDLY_HASHES, '6293caf0559bacf6')
 for _, h in ipairs(FRIENDLY_HASHES) do FRIENDLY_SET[h] = true end
 
 -- heavy enemies: hash set curated from the APW + shalzuth + Enemy HP
@@ -103,6 +142,10 @@ local HEAVY_HASHES = {
     'dcf8e74212fbee3b', 'e44ec9f9b3fe1d2a', 'ef04cb84d097a497',
     'ef570293245a17c2', 'f196069e7e14c497', 'f22d027b37bef107',
     'f2b4a99d1b0e40c8',
+    -- 1.1.1: Cyborg-faction mirror units post-dating the curated
+    -- tables, seen as big bot-base walkers (the 'mega factory'
+    -- family) - flipped from yellow to heavy red
+    '9076eeed17fcee35', '9926876b2375a1bb', 'db90077e76faa025',
     '672f7da17f3ba34a',
 }
 local HEAVY_SET = {}
@@ -135,6 +178,13 @@ STRUCTURE_SET['4fb8eb356ac8553e'] = true  -- Cyborg Factory (standard)
 STRUCTURE_SET['a8ae6952b375ef6c'] = true  -- Cyborg Gunship Spawner
 STRUCTURE_SET['d84ffc32a6e640a8'] = true  -- Cyborg Landed Dropship
 STRUCTURE_SET['84ea7cfc98b30ff8'] = true  -- Assassinate Fabricator
+-- 1.1.1: bot base defenses (hashlist-named) that rendered as yellow
+-- dots through the health-merge - they are static structures
+STRUCTURE_SET['ff5cc825b9571052'] = true  -- Cyborg Mortar Turret
+STRUCTURE_SET['2cf3488c4845f8bd'] = true  -- Cyborg Heavy Cannon
+STRUCTURE_SET['aeaef7a1851e6c9d'] = true  -- Cyborg Autocannons
+STRUCTURE_SET['a98f8b559c7993d8'] = true  -- Cyborg HMG Emplacement
+STRUCTURE_SET['2c1a7790c435fd67'] = true  -- Cyborg MG Emplacement
 
 -- ships tracked through the ai_enemy table (the health-table path
 -- missed them in the 1.0.5 illuminate test): drawn as rings from the
@@ -717,7 +767,9 @@ local ok, err = pcall(function()
         for _, e in ipairs(list) do
             if amap and amap[e.id] == false then
                 dead = dead + 1
-            elseif not FRIENDLY_SET[e.res or ''] then
+            elseif not FRIENDLY_SET[e.res or '']
+                and (RING_SET[e.res or '']
+                    or not STRUCTURE_SET[e.res or '']) then
                 local dx = e.pos[1] - pl.pos[1]
                 local dy = e.pos[2] - pl.pos[2]
                 local d2 = dx * dx + dy * dy
@@ -1133,64 +1185,28 @@ local ok, err = pcall(function()
             end
             state.radar_yaw = math.deg(math.atan2(cb.fy, cb.fx))
         end
-        -- player marker: hollow green equilateral triangle, apex view-up
-        -- (rebuilt per scan; static). Circumradius midway between the
-        -- small-yellow and red dot radii so it reads as "you", not a mob.
+        -- player marker: big green disc at center (1.1.1 revert per
+        -- user: the hollow triangle never read well) - 1.35x the red
+        -- dot radius, rebuilt per scan; static
         for _, id in ipairs(radar.pmark or {}) do
             pcall(Gui.destroy_triangle, radar.gui, id)
         end
         radar.pmark = {}
         local mok, mtint = pcall(sr.Color, 255, 60, 255, 80)
         if mok and mtint then
-            local SMALL_R = math.max(3, math.floor(cfg.dot_r * 0.8))
             local RR = math.floor(cfg.dot_r * screen_size().h / 1440 + 0.5)
-            local PT = math.max(4, math.floor((SMALL_R + RR) / 2 + 0.5))
-            local PW = math.max(2, math.floor(PT * 0.42 + 0.5))
-            -- concentric outer/inner triangles (orientation as shipped
-            -- in 1.0.28 - user confirmed it is fine), each edge one
-            -- trapezoid of two tris: corners close (the edge-offset
-            -- draw left V gaps at the vertices)
-            local function vtri(r)
-                return {
-                    { radar.cx, radar.cy + r },
-                    { radar.cx + r * 0.866, radar.cy - r * 0.5 },
-                    { radar.cx - r * 0.866, radar.cy - r * 0.5 },
-                }
-            end
-            local vo, vi = vtri(PT), vtri(PT - PW)
-            for j = 1, 3 do
-                local a, b = vo[j], vo[j % 3 + 1]
-                local c, d = vi[j], vi[j % 3 + 1]
-                local tris = {
-                    { a[1], a[2], b[1], b[2], d[1], d[2] },
-                    { a[1], a[2], d[1], d[2], c[1], c[2] },
-                }
-                for _, t in ipairs(tris) do
-                    set_xyz(s1, t[1], 0, t[2])
-                    set_xyz(s2, t[3], 0, t[4])
-                    set_xyz(s3, t[5], 0, t[6])
-                    local ok, id = pcall(Gui.triangle, radar.gui, s1,
-                        s2, s3, 4, mtint)
-                    if ok and id ~= nil then
-                        radar.pmark[#radar.pmark + 1] = id
-                    end
-                end
-            end
-            -- center pip: unambiguous "you" while keeping the hollow look
-            local PR = math.max(1.5, PT * 0.22)
-            for j = 0, 5 do
-                local a0 = j * 2 * math.pi / 6
-                local a1 = (j + 1) * 2 * math.pi / 6
+            local PR = math.max(4, math.floor(RR * 1.35 + 0.5))
+            for j = 0, 11 do
+                local a0 = j * 2 * math.pi / 12
+                local a1 = (j + 1) * 2 * math.pi / 12
                 set_xyz(s1, radar.cx, 0, radar.cy)
                 set_xyz(s2, radar.cx + PR * math.cos(a0), 0,
                     radar.cy + PR * math.sin(a0))
                 set_xyz(s3, radar.cx + PR * math.cos(a1), 0,
                     radar.cy + PR * math.sin(a1))
-                local ok, id = pcall(Gui.triangle, radar.gui, s1, s2, s3,
-                    4, mtint)
-                if ok and id ~= nil then
-                    radar.pmark[#radar.pmark + 1] = id
-                end
+                local ok, id = pcall(Gui.triangle, radar.gui, s1, s2, s3, 4,
+                    mtint)
+                if ok and id ~= nil then radar.pmark[#radar.pmark + 1] = id end
             end
         end
         local near = pts[1]
