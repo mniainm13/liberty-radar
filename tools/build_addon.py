@@ -1,4 +1,4 @@
-"""Package a single plaintext addon entry for Bingus Shared Loader v15+."""
+"""Package a single plaintext addon entry for Bingus Shared Loader v15+ / MDL3."""
 import argparse
 import json
 from pathlib import Path
@@ -29,13 +29,16 @@ def entry_source(name, source):
     return marker + source
 
 
-def build_addon(name, source, guid, output, display_name=None):
+LEGACY_DESCRIPTION = 'Requires Bingus Shared Loader v15 or newer / API 1. Enable both and deploy.'
+
+
+def build_addon(name, source, guid, output, display_name=None, description=None):
     guid = str(uuid.UUID(guid))
     body = entry_source(name, source)
     resource = struct.pack('<II', len(body), 2) + body
     archive = make_archive({resource_hash(name): resource})
     title = display_name or name
-    description = 'Requires Bingus Shared Loader v15 or newer / API 1. Enable both and deploy.'
+    description = description or LEGACY_DESCRIPTION
     manifest = {'Version': 1, 'Guid': guid, 'Name': title, 'Description': description,
                 'Options': [{'Name': title, 'Description': description, 'Include': ['Addon']}]}
     files = {'manifest.json': (json.dumps(manifest, indent=2) + '\n').encode(),
@@ -60,10 +63,12 @@ def main():
     parser.add_argument('--guid', required=True, help='Your mod UUID; reuse it for subsequent releases')
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--display-name')
+    parser.add_argument('--description', help='Manifest description shown by the mod manager')
     args = parser.parse_args()
     if args.entry.resolve() == args.output.resolve():
         parser.error('Output must not overwrite the entry source')
-    result = build_addon(args.name, args.entry.read_bytes(), args.guid, args.output, args.display_name)
+    result = build_addon(args.name, args.entry.read_bytes(), args.guid, args.output,
+                         args.display_name, args.description)
     print('Built ' + str(result))
 
 
